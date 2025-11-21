@@ -1,0 +1,76 @@
+version: '3.8'
+
+services:
+  ssh-base:
+    build:
+      context: ./services/ssh-base
+    image: srv-ssh-base
+    networks:
+      srvnet:
+        ipv4_address: 10.20.30.2
+
+  dhcp:
+    build:
+      context: ./services/dhcp
+    networks:
+      srvnet:
+        ipv4_address: 10.20.30.5
+    cap_add:
+      - NET_ADMIN
+    ports:
+      - "67:67/udp"
+
+  dns:
+    build:
+      context: ./services/dns
+    networks:
+      srvnet:
+        ipv4_address: 10.20.30.10
+    ports:
+      - "53:53/udp"
+      - "53:53/tcp"
+
+  ftp:
+    build:
+      context: ./services/ftp
+    networks:
+      srvnet:
+        ipv4_address: 10.20.30.30
+    ports:
+      - "21:21"
+      - "40000-50000:40000-50000"
+    volumes:
+      - ./data/ftp:/home/ftpuser
+
+  web:
+    build:
+      context: ./services/web
+    networks:
+      srvnet:
+        ipv4_address: 10.20.30.20
+    ports:
+      - "80:80"
+    volumes:
+      - ./data/web-db:/data/db
+    depends_on:
+      - dns
+
+  syslog:
+    build:
+      context: ./services/syslog
+    networks:
+      srvnet:
+        ipv4_address: 10.20.30.40
+    ports:
+      - "514:514/udp"
+      - "514:514/tcp"
+    volumes:
+      - ./data/syslog:/var/log/remote
+
+networks:
+  srvnet:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 10.20.30.0/24
+          gateway: 10.20.30.1
